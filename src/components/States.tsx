@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 
 const buttonClass =
-  "inline-flex cursor-pointer items-center gap-1.5 justify-self-start rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.85rem] font-medium text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-accent";
+  "inline-flex items-center gap-1.5 justify-self-start border border-ink bg-surface px-3.5 py-2 text-[0.85rem] font-medium text-ink hover:bg-sunk";
 
 export function EmptyState({
   mark,

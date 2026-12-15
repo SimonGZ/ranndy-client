@@ -47,10 +47,12 @@ const PAD_B = 20;
 export default function PopularityChart({
   firstName,
   gender,
+  rank,
   birthYear,
 }: {
   firstName: string;
   gender: "male" | "female";
+  rank: number;
   birthYear: number;
 }) {
   const { data, error } = useNameHistory(firstName, gender);
@@ -62,7 +64,10 @@ export default function PopularityChart({
     if (!data || data.length === 0) return null;
     const first = data[0].year;
     const last = data[data.length - 1].year;
-    const decades = data.filter((d) => d.year % 10 === 0);
+    // Keep the endpoints and selected year on the line between decade samples.
+    const decades = data.filter(({ year }) =>
+      year === first || year === last || year === birthYear || year % 10 === 0,
+    );
     const points = expanded || decades.length < 3 ? data : decades;
     const padT = 28;
     const ranks = data.map((d) => d.rank);
@@ -80,21 +85,22 @@ export default function PopularityChart({
         .filter(inside)
         .slice(0, 4);
     }
-    const yearTicks = expanded
-      ? [first, ...[1920, 1960, 2000].filter((t) => t > first + 12 && t < last - 12), last]
-      : [first, last];
+    const yearTicks =
+      first === last
+        ? [first]
+        : expanded
+          ? [first, ...[1920, 1960, 2000].filter((t) => t > first + 12 && t < last - 12), last]
+          : [first, last];
     return { first, last, points, padT, x, y, gridRanks, yearTicks };
-  }, [data, expanded, H]);
+  }, [data, expanded, birthYear, H]);
 
   const loading = !data && !error;
   const unavailable = !geometry && !loading;
 
   const renderFrame = (plot: ReactNode) => (
-    <div className="grid min-w-0 gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.07em] text-muted">
-          {firstName} · rank {expanded ? "every year" : "by decade"}
-        </h3>
+    <section className="grid min-w-0 gap-2">
+      <div className="detail-heading">
+        <h3>{firstName}</h3>
         <button
           type="button"
           aria-expanded={expanded}
@@ -103,16 +109,21 @@ export default function PopularityChart({
             setExpanded(!expanded);
             setHoverYear(null);
           }}
-          className={`cursor-pointer text-[0.82rem] font-medium text-accent enabled:hover:underline disabled:cursor-default disabled:text-muted ${unavailable ? "invisible" : ""}`}
+          className={`underline underline-offset-4 ${unavailable ? "invisible" : ""}`}
         >
           {expanded ? "Show by decade" : "Show every year"}
         </button>
       </div>
+      <p>
+        {gender === "male" ? "Male" : "Female"}
+        {rank > 0 && ` · First name #${rank.toLocaleString()}${birthYear ? ` in ${birthYear}` : " overall"}`}
+        {!unavailable && (expanded ? " · By year" : " · By decade")}
+      </p>
       {plot}
       <p className={`text-[0.75rem] text-muted ${unavailable ? "invisible" : ""}`}>
-        Lower is more popular. Log scale. Source: U.S. Social Security baby name data.
+        Lower ranks are more popular. Log scale · U.S. Social Security
       </p>
-    </div>
+    </section>
   );
 
   if (!data || !geometry) {
@@ -121,7 +132,7 @@ export default function PopularityChart({
       : `No popularity history for ${firstName}.`;
     return renderFrame(
       <div
-        className={`w-full min-w-0 ${loading ? "rounded-md bg-sunk" : "break-words text-[0.85rem] text-muted"}`}
+        className={`w-full min-w-0 ${loading ? "bg-sunk" : "break-words text-[0.85rem] text-muted"}`}
         style={{ aspectRatio: `${W} / ${H}` }}
       >
         {loading ? (
@@ -177,11 +188,11 @@ export default function PopularityChart({
             </text>
           </g>
         ))}
-        <polygon points={area} fill="var(--color-accent)" fillOpacity="0.12" />
+        <polygon points={area} fill="var(--color-accent-soft)" />
         <polyline
           points={line}
           fill="none"
-          stroke="var(--color-accent)"
+          stroke="var(--color-ink)"
           strokeWidth={expanded ? 1.6 : 2}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -209,10 +220,10 @@ export default function PopularityChart({
               strokeOpacity="0.35"
               strokeDasharray="3 3"
             />
-            {!expanded && (
+            {!expanded && hoverYear === null && (
               <text
                 x={Math.min(x(markYear) + 4, W - PAD_R - 26)}
-                y={padT + 9}
+                y={padT - 6}
                 fontSize="10"
                 fill="var(--color-muted)"
               >
@@ -228,7 +239,7 @@ export default function PopularityChart({
               x2={x(readoutYear)}
               y1={padT}
               y2={H - PAD_B}
-              stroke="var(--color-accent)"
+              stroke="var(--color-ink)"
               strokeOpacity="0.5"
             />
             {readout && (
@@ -237,7 +248,7 @@ export default function PopularityChart({
                 cy={y(readout.rank)}
                 r="4"
                 fill="var(--color-surface)"
-                stroke="var(--color-accent)"
+                stroke="var(--color-ink)"
                 strokeWidth="2"
               />
             )}
@@ -247,7 +258,7 @@ export default function PopularityChart({
             </text>
           </>
         ) : (
-          <circle cx={x(latest.year)} cy={y(latest.rank)} r="3.5" fill="var(--color-accent)" />
+          <circle cx={x(latest.year)} cy={y(latest.rank)} r="3.5" fill="var(--color-ink)" />
         )}
       </svg>,
   );

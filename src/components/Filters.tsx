@@ -14,7 +14,7 @@ import {
   raceLabel,
 } from "../lib/query";
 import BirthYearField from "./BirthYearField";
-import { FieldLabel, Segmented, inputClass } from "./ui";
+import { FieldLabel, Segmented, searchInputClass } from "./ui";
 
 interface FiltersProps {
   query: Query;
@@ -48,7 +48,7 @@ function StartsWith({
       <input
         id={id}
         type="search"
-        className={inputClass}
+        className={searchInputClass}
         placeholder={locked ? "" : placeholder}
         autoComplete="off"
         disabled={!!locked}
@@ -76,7 +76,7 @@ const Section = ({ title }: { title: string }) => (
 );
 
 const Group = ({ children }: { children: React.ReactNode }) => (
-  <div className="grid gap-1.5">{children}</div>
+  <div className="filter-group">{children}</div>
 );
 
 function FilterFooter({ onReset }: { onReset: () => void }) {

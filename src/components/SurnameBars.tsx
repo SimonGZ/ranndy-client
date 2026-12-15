@@ -23,17 +23,17 @@ export default function SurnameBars({ details }: { details: LastNameDetails }) {
   }
 
   return (
-    <div className="grid gap-[7px]">
+    <div className="grid gap-2">
       {rows.map((r) => (
         <div key={r.label} className="grid grid-cols-[92px_1fr_48px] items-center gap-2 text-[0.82rem]">
           <span>{r.label}</span>
-          <span className="h-2 overflow-hidden rounded bg-sunk">
+          <span className="h-2 overflow-hidden bg-sunk">
             <span
-              className="block h-full rounded bg-accent"
+              className="block h-full bg-ink"
               style={{ width: `${Math.min(100, r.value)}%` }}
             />
           </span>
-          <span className="text-right text-muted tabular-nums">{r.value.toFixed(1)}%</span>
+          <span className="text-right font-mono tabular-nums">{r.value.toFixed(1)}%</span>
         </div>
       ))}
       <p className="pt-1 text-[0.75rem] text-muted">Source: U.S. Census surname data.</p>

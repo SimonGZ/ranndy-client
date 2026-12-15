@@ -45,7 +45,7 @@ function RadioGroup<T extends string>({
               className="peer sr-only"
             />
             <span
-              className={`w-full text-center text-[0.8rem] font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-accent ${itemClass(selected)}`}
+              className={`w-full text-center font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-accent ${itemClass(selected)}`}
             >
               {o.label}
             </span>
@@ -100,7 +100,7 @@ export function LockChip({
         type="button"
         onClick={onUnlock}
         aria-label={`Unlock ${name}`}
-        className="cursor-pointer rounded-none p-2 text-base leading-none hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-accent"
+        className="rounded-none p-2 text-base leading-none hover:bg-black/10"
       >
         <X size={13} aria-hidden="true" />
       </button>
@@ -109,7 +109,10 @@ export function LockChip({
 }
 
 export const filterFieldClass =
-  "border border-ink/60 bg-surface text-ink";
+  "border border-ink bg-surface text-ink";
 
 export const inputClass =
-  `${filterFieldClass} w-full px-2.5 py-1.5 text-base placeholder:text-muted focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:bg-sunk disabled:text-muted dark:placeholder:text-muted`;
+  `${filterFieldClass} w-full px-2.5 py-1.5 text-base placeholder:text-muted focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:bg-sunk disabled:text-muted`;
+
+export const searchInputClass =
+  "w-full border-b border-ink bg-surface p-1 text-base text-ink placeholder:text-muted focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:bg-sunk disabled:text-muted";

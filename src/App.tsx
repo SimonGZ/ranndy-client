@@ -56,9 +56,8 @@ function App() {
   const [lastViewedIndex, setLastViewedIndex] = useState<number | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
 
-  const canShowSidebar = useMediaQuery("(min-width: 768px)");
+  const canShowSidebar = useMediaQuery("(min-width: 48rem)");
   const { isDarkMode, toggleDarkMode } = useTheme();
 
   const abortRef = useRef<AbortController | null>(null);
@@ -66,16 +65,6 @@ function App() {
   const updateQuery = useCallback((changes: Partial<Query>, debounceFetch = false) => {
     setQueryState((prev) => ({ query: { ...prev.query, ...changes }, debounceFetch }));
   }, []);
-
-  const showToast = useCallback((text: string) => {
-    setToast({ text, id: Date.now() });
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 1800);
-    return () => window.clearTimeout(t);
-  }, [toast]);
 
   // ---------- fetching ----------
   const fetchPage = useCallback(async (q: Query, initial: boolean) => {
@@ -172,13 +161,11 @@ function App() {
   const toggleLockFirst = (name: Name) => {
     const locked = query.fstartswith === lockValue(name.first);
     updateQuery({ fstartswith: locked ? "" : lockValue(name.first) });
-    showToast(locked ? `Unlocked “${name.first}”` : `Locked first name “${name.first}”`);
   };
 
   const toggleLockLast = (name: Name) => {
     const locked = query.sstartswith === lockValue(name.last);
     updateQuery({ sstartswith: locked ? "" : lockValue(name.last) });
-    showToast(locked ? `Unlocked “${name.last}”` : `Locked surname “${name.last}”`);
   };
 
   const lockChips = (lockedFirst || lockedLast) && (
@@ -294,13 +281,14 @@ function App() {
           </div>
           <div className="masthead-tools">
             <button
+              type="button"
               onClick={() => canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true)}
               aria-expanded={canShowSidebar ? showSidebar : sheetOpen}
               aria-haspopup={canShowSidebar ? undefined : "dialog"}
             >
               <SlidersHorizontal size={19} aria-hidden />{filterLabel}
             </button>
-            <button onClick={toggleDarkMode} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
+            <button type="button" onClick={toggleDarkMode} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
               {isDarkMode ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
             </button>
           </div>
@@ -310,6 +298,7 @@ function App() {
       <div className="directory-layout">
         {sidebarVisible && (
           <aside aria-label="Filters" className="filter-column">
+            <h2 className="sr-only">Filters</h2>
             <Filters query={query} onQueryChange={updateQuery} idPrefix="side" />
           </aside>
         )}
@@ -344,21 +333,6 @@ function App() {
         isLastNameLocked={!!selectedName && query.sstartswith === lockValue(selectedName.last)}
         birthYear={query.year}
       />
-
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
-      >
-        {toast && (
-          <span
-            key={toast.id}
-            className="max-w-full truncate rounded-lg bg-ink px-3.5 py-2 text-[0.85rem] text-paper shadow-lg"
-          >
-            {toast.text}
-          </span>
-        )}
-      </div>
     </div>
   );
 }

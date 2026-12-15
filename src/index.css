@@ -35,15 +35,19 @@
   --color-danger: #ff9c88;
   color-scheme: dark;
 }
-html {
-  background: var(--color-paper);
-  scroll-padding-top: 9rem;
+@layer base {
+  html {
+    background: var(--color-paper);
+    scroll-padding-top: 9rem;
+  }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  button:enabled, select { cursor: pointer; }
+  button:disabled { opacity: .45; }
+  button:focus-visible, select:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  input[type="range"] { accent-color: var(--color-accent); }
 }
-body { @apply bg-paper font-sans text-ink antialiased; }
-button:enabled, select { cursor: pointer; }
-button:disabled { opacity: .45; }
-button:focus-visible, select:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
+@layer components {
 .masthead {
   position: sticky;
   top: 0;
@@ -89,7 +93,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid currentColor; ou
 .masthead-tools button:hover, .filter-footer button:hover {
   text-decoration: underline;
   text-underline-offset: .2em;
-  background: #9280351a;
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .directory-layout {
   display: flex;
@@ -110,6 +114,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid currentColor; ou
 .prefix-field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .25rem 1rem; }
 .prefix-field p { grid-column: 1 / -1; }
 .filter-fields { display: grid; gap: .78rem; }
+.filter-group { display: grid; gap: .375rem; }
 .filter-heading {
   background: var(--color-mark);
   color: var(--color-mark-ink);
@@ -122,7 +127,6 @@ button:focus-visible, select:focus-visible { outline: 2px solid currentColor; ou
 .segments label { flex: 1 0 auto; }
 .segments label + label { border-left: 1px solid; }
 .segments span { padding: .5rem .25rem; font-size: .875rem; }
-.filter-fields input[type=search] { border-width: 0 0 1px; padding: .25rem; }
 .filter-footer {
   flex-wrap: wrap;
   border-top: 1px solid;
@@ -171,7 +175,7 @@ main { container-type: inline-size; }
   .brand { padding: .75rem 1rem; gap: .45rem; }
   .brand h1 { font-size: clamp(2.1rem, 12vw, 3rem); }
   .brand img { width: 13vw; max-width: 3.5rem; }
-  .edition { margin-left: auto; padding-left: .8rem; width: clamp(5.8rem, 26vw, 6.8rem); }
+  .edition { margin-left: auto; padding-left: .8rem; flex-shrink: 0; white-space: nowrap; }
   .edition span { font-size: .68rem; }
   .edition strong { font-size: clamp(1.2rem,6vw,1.5rem); line-height: 1.9rem; }
   .edition .dated { font-size: 1.9rem; }
@@ -209,6 +213,8 @@ dialog.panel {
   width: 100%;
   margin: auto 0 0;
   max-height: 90dvh;
+  overflow-y: auto;
+  overflow-x: clip;
   border-top: 4px double var(--color-ink);
 }
 @media (min-width: 640px) {
@@ -235,6 +241,135 @@ dialog.panel {
     }
   }
 }
+/* Yellow Pages drawers */
+.drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .25rem 1.125rem;
+  color: var(--color-mark-ink);
+  background: var(--color-mark);
+  border-bottom: 4px double;
+}
+.drawer-heading h2 {
+  font: bold 1.7rem/1.1 var(--font-display);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.drawer-heading button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin-right: -.625rem;
+}
+.drawer-heading button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+
+/* The fields scroll independently so the action never covers a control. */
+.sheet-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(88dvh - 4px);
+  padding-bottom: max(1rem, calc(env(safe-area-inset-bottom) + .5rem));
+}
+.sheet-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .5rem 1.125rem .25rem;
+}
+.sheet .filter-fields { gap: .375rem; }
+.sheet .filter-group { gap: .1875rem; }
+.sheet .filter-heading {
+  padding: 0 0 .25rem;
+  border-top: none;
+  color: inherit;
+  background: transparent;
+}
+.show-names {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  margin: .25rem 1.125rem 0;
+  min-height: 52px;
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--color-mark-ink);
+  background: var(--color-mark);
+  border: 2px solid;
+  box-shadow: 0 4px currentColor;
+}
+.show-names:active { transform: translateY(3px); box-shadow: 0 1px currentColor; }
+.show-names:focus-visible { outline-offset: -6px; }
+
+.name-details {
+  --gutter: clamp(.875rem, 4vw, 1.125rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 100%;
+  gap: 1rem;
+  padding: 0 var(--gutter) max(1rem, env(safe-area-inset-bottom));
+  font-size: .875rem;
+}
+.name-details .drawer-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: .75rem var(--gutter);
+}
+.name-details h2 { font-size: clamp(1.8rem, 7.6vw, 2.125rem); }
+.detail-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid;
+}
+.detail-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  font-size: .825rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+.detail-actions button[aria-pressed] { border-left: 1px solid var(--color-ink); }
+.detail-actions button[aria-pressed=true] {
+  background: var(--color-mark);
+  color: var(--color-mark-ink);
+}
+.detail-actions button:hover, .detail-links a:hover { text-decoration: underline; }
+.detail-heading, .detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem .75rem;
+  border-top: 1px solid;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.detail-heading {
+  border-bottom: 1px solid;
+  min-height: 38px;
+  font-size: .82rem;
+}
+.detail-heading h3 { font: bold 1.325rem/1.2 var(--font-display); letter-spacing: -.03em; }
+.detail-heading button { min-height: 44px; }
+.detail-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+}
+@media (width < 23rem) {
+  .detail-actions svg { display: none; }
+}
+}
+
 @keyframes slide-up {
   from { transform: translateY(24px); }
 }
@@ -243,8 +378,4 @@ dialog.panel {
 }
 @keyframes slide-in {
   from { transform: translateX(32px); opacity: 0; }
-}
-
-input[type="range"] {
-  accent-color: var(--color-accent);
 }
