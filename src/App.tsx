@@ -348,7 +348,7 @@ function App() {
             {!sidebarVisible && (
               <button type="button" className="criteria" onClick={toggleFilters}>
                 {summarize(query).map((criterion) => <span key={criterion}>{criterion}</span>)}
-                {!!query.year && <strong className="md:hidden">Born in {query.year}</strong>}
+                {!!query.year && <strong className="md:hidden"><span className="sr-only">Born in </span>{query.year}</strong>}
               </button>
             )}
             {lockChips && <div className="flex flex-wrap gap-2 py-2">{lockChips}</div>}

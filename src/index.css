@@ -163,7 +163,11 @@
   background: var(--color-paper);
 }
 .criteria {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  --separator-width: .9em;
+  column-gap: var(--separator-width);
+  overflow: hidden;
   width: 100%;
   text-align: left;
   overflow-wrap: anywhere;
@@ -171,7 +175,16 @@
   padding-block: .6rem;
   font-weight: 500;
 }
-.criteria span + span::before { content: " · "; }
+.criteria > * { position: relative; min-width: 0; }
+/* Separators sit in the gap and are clipped at the start of each line. */
+.criteria > * + *::before {
+  content: "·";
+  position: absolute;
+  right: 100%;
+  width: var(--separator-width);
+  text-align: center;
+  font-weight: 500;
+}
 main { container-type: inline-size; }
 .directory { display: grid; }
 @container (min-width: 37rem) {
@@ -213,8 +226,6 @@ main { container-type: inline-size; }
   .masthead-tools button:first-child { margin-right: auto; }
   .directory-layout { padding-top: 0; }
   .criteria { border-top: 0; font-size: .86rem; line-height: 1.35; padding-block: .25rem; }
-  .criteria span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .criteria span + span::before { content: none; }
   .directory-name { position: relative; font-size: 1.5rem; padding-inline: .25rem 1.5rem; }
   .directory-name::after {
     content: "";
