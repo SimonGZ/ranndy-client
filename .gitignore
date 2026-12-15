@@ -23,8 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local scripts
-/deploy.fish
-/deploy-beta.fish
+# Local tools and design files
 .aider*
 design/
