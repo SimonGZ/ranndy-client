@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/literata/opsz.css";
+
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
@@ -7,72 +7,183 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Literata Variable", Georgia, "Times New Roman", serif;
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --color-paper: #f5f6f9; /* page background */
-  --color-surface: #ffffff; /* cards, drawer, sheets */
-  --color-sunk: #eef0f5; /* inset controls */
-  --color-row-stripe: #f5f6f9;
-  --color-ink: #1b1f2e;
-  --color-muted: #5b6176;
-  --color-line: #dfe2eb;
-  --color-accent: #2d4bb3;
-  --color-accent-soft: #e7ebfa;
-  --color-mark: #ffe373; /* lock chips */
-  --color-mark-ink: #4a3a00;
-  --color-lock-line: #d9a400; /* underline on locked names */
-  --color-danger: #c0304a;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --color-paper: #fff9e8;
+  --color-surface: var(--color-paper);
+  --color-sunk: #f2e9cc;
+  --color-ink: #251f16;
+  --color-muted: #685d48;
+  --color-line: #cbbf9c;
+  --color-accent: #614400;
+  --color-accent-soft: #fff0ae;
+  --color-mark: #ffdf58;
+  --color-mark-ink: #251f16;
+  --color-lock-line: #a56800;
+  --color-danger: #a32915;
 }
-
 .dark {
-  --color-paper: #11131a;
-  --color-surface: #1a1d27;
-  --color-sunk: #151821;
-  --color-row-stripe: #202530;
-  --color-ink: #e8eaf1;
-  --color-muted: #9ba1b5;
-  --color-line: #2b2f3e;
-  --color-accent: #93a8ff;
-  --color-accent-soft: #232a48;
-  --color-mark: #5c4d0e;
-  --color-mark-ink: #ffe9a0;
-  --color-lock-line: #c99a1e;
-  --color-danger: #ff7d93;
-  --filter-field: #272d3a;
-  --filter-border: #66738b;
-  --filter-track: #222733;
-  --filter-track-border: #465067;
-  --filter-selected: #323d56;
-  --filter-selected-border: #6c7fa8;
+  --color-paper: #211e18;
+  --color-surface: #211e18;
+  --color-sunk: #3e382a;
+  --color-ink: #fff4d4;
+  --color-muted: #d0c29f;
+  --color-line: #665d44;
+  --color-accent: #ffdf58;
+  --color-accent-soft: #4c4020;
+  --color-lock-line: #da9212;
+  --color-danger: #ff9c88;
   color-scheme: dark;
 }
-
 html {
   background: var(--color-paper);
+  scroll-padding-top: 9rem;
 }
+body { @apply bg-paper font-sans text-ink antialiased; }
+button:enabled, select { cursor: pointer; }
+button:disabled { opacity: .45; }
+button:focus-visible, select:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-body {
-  @apply bg-paper font-sans text-ink antialiased;
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-mark);
+  color: var(--color-mark-ink);
+  border-bottom: 4px double;
 }
-
-/* Locked part of a name: a thick underline instead of a highlight. */
-.locked-part {
+.masthead-inner, .directory-layout {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+.masthead-inner, .brand, .masthead-tools, .filter-footer {
+  display: flex;
+  align-items: center;
+}
+.masthead-inner, .filter-footer { justify-content: space-between; }
+.masthead-inner { padding-block: 1rem; }
+.brand { gap: .75rem; }
+.brand h1 { font: italic 900 clamp(3.5rem, 6.5vw, 4.75rem)/1 Arial, sans-serif; letter-spacing: -.091em; }
+.brand img { width: clamp(4rem, 7.5vw, 5.5rem); }
+.edition {
+  font-family: Arial, sans-serif;
+  margin-left: 1rem;
+  padding-left: 1.4rem;
+  border-left: 2px solid;
+  line-height: 1;
+}
+.edition span { display: block; font: bold .875rem monospace; text-transform: uppercase; letter-spacing: .2em; }
+.edition strong { display: block; font-size: 2.1rem; line-height: 2.6rem; letter-spacing: -.055em; }
+.edition .dated { font-size: 2.65rem; }
+.masthead-tools { gap: 1rem; }
+.masthead-tools button, .filter-footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 600;
+}
+.masthead-tools button:hover, .filter-footer button:hover {
   text-decoration: underline;
-  text-decoration-color: var(--color-lock-line);
-  text-decoration-thickness: 0.13em;
-  text-underline-offset: 0.2em;
+  text-underline-offset: .2em;
+  background: #9280351a;
+}
+.directory-layout {
+  display: flex;
+  gap: clamp(1rem, 3vw, 2.25rem);
+  padding-block: 1.6rem calc(1.6rem + env(safe-area-inset-bottom));
+}
+.filter-column {
+  flex: 0 0 19.75rem;
+  position: sticky;
+  top: 8.75rem;
+  max-height: calc(100dvh - 10rem);
+  align-self: flex-start;
+  overflow-y: auto;
+  border-right: 2px solid;
+  padding-right: 1.5rem;
+  scrollbar-width: thin;
+}
+.prefix-field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .25rem 1rem; }
+.prefix-field p { grid-column: 1 / -1; }
+.filter-fields { display: grid; gap: .78rem; }
+.filter-heading {
+  background: var(--color-mark);
+  color: var(--color-mark-ink);
+  padding: .25rem .6rem;
+  font: bold 1.45rem/1.15 var(--font-display);
+  letter-spacing: -.03em;
+  border-block: 1px solid;
+}
+.segments { display: flex; border: 1px solid; }
+.segments label { flex: 1 0 auto; }
+.segments label + label { border-left: 1px solid; }
+.segments span { padding: .5rem .25rem; font-size: .875rem; }
+.filter-fields input[type=search] { border-width: 0 0 1px; padding: .25rem; }
+.filter-footer {
+  flex-wrap: wrap;
+  border-top: 1px solid;
+  font-size: .875rem;
+}
+.filter-footer p { width: 100%; color: var(--color-danger); }
+@media (height < 53rem) {
+  .filter-column .filter-fields { gap: .38rem; }
+  .filter-column .segments span { padding-block: .38rem; }
+}
+.filter-column + main { border-top: 1px solid; }
+.criteria {
+  overflow-wrap: anywhere;
+  border-block: 2px solid;
+  padding-block: .6rem;
+  font-weight: 500;
+}
+.criteria span + span::before { content: " · "; }
+main { container-type: inline-size; }
+.directory { display: grid; }
+@container (min-width: 37rem) {
+  .directory { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 2rem; }
+}
+.directory li { border-bottom: 1px dotted var(--color-line); }
+.directory-name {
+  width: 100%;
+  height: 100%;
+  padding: .62rem .5rem;
+  font: bold 1.68rem/1.24 var(--font-display);
+  text-align: left;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.directory-name:hover { background: var(--color-accent-soft); }
+.directory-name[aria-current=true] {
+  background: var(--color-mark);
+  color: var(--color-mark-ink);
+}
+.locked-part {
+  text-decoration: underline .13em var(--color-lock-line);
+  text-underline-offset: .18em;
   text-decoration-skip-ink: none;
 }
-
-/* The tilted second "n" in the wordmark. */
-.wordmark-odd {
-  display: inline-block;
-  margin: 0 0.08em 0 0.02em;
-  transform: translateY(-0.09em) rotate(-11deg);
-  color: var(--color-accent);
+@media (width < 48rem) {
+  .masthead-inner { display: block; padding: 0; }
+  .brand { padding: .75rem 1rem; gap: .45rem; }
+  .brand h1 { font-size: clamp(2.1rem, 12vw, 3rem); }
+  .brand img { width: 13vw; max-width: 3.5rem; }
+  .edition { margin-left: auto; padding-left: .8rem; width: clamp(5.8rem, 26vw, 6.8rem); }
+  .edition span { font-size: .68rem; }
+  .edition strong { font-size: clamp(1.2rem,6vw,1.5rem); line-height: 1.9rem; }
+  .edition .dated { font-size: 1.9rem; }
+  .masthead-tools { border-top: 1px solid; gap: .4rem; padding-inline: 1rem; }
+  .masthead-tools button:first-child { margin-right: auto; }
+  .directory-layout { padding-top: 0; }
+  .criteria { border-top: 0; font-size: .86rem; line-height: 1.35; padding-block: .25rem; }
+  .criteria span { display: block; }
+  .criteria span + span::before { content: none; }
+  .directory-name { font-size: 1.5rem; padding-inline: .25rem; }
+  .segments span { padding-block: .65rem; }
 }
-
 /* Native <dialog> used as a bottom sheet (phones) or side panel (desktop). */
 dialog.sheet,
 dialog.panel {
@@ -92,13 +203,13 @@ dialog.sheet {
   width: 100%;
   margin: auto 0 0;
   max-height: 88dvh;
-  border-radius: 18px 18px 0 0;
+  border-top: 4px double var(--color-ink);
 }
 dialog.panel {
   width: 100%;
   margin: auto 0 0;
   max-height: 90dvh;
-  border-radius: 18px 18px 0 0;
+  border-top: 4px double var(--color-ink);
 }
 @media (min-width: 640px) {
   dialog.panel {
@@ -106,7 +217,8 @@ dialog.panel {
     height: 100dvh;
     max-height: 100dvh;
     margin: 0 0 0 auto;
-    border-radius: 0;
+    border-top: 0;
+    border-left: 4px double var(--color-ink);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

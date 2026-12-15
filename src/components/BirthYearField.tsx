@@ -136,7 +136,7 @@ export default function BirthYearField({
   };
 
   const stepClass =
-    `${filterFieldClass} grid cursor-pointer place-items-center hover:bg-sunk focus-visible:outline-2 focus-visible:outline-accent dark:enabled:hover:bg-(--filter-selected)`;
+    `${filterFieldClass} grid cursor-pointer place-items-center hover:bg-sunk focus-visible:outline-2 focus-visible:outline-accent`;
   const smallInput = `${inputClass} w-0 flex-1 px-1 text-center tabular-nums`;
 
   return (

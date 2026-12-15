@@ -61,31 +61,8 @@ export function Segmented<T extends string>(props: RadioGroupProps<T>) {
   return (
     <RadioGroup
       {...props}
-      className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-sunk p-[3px] dark:bg-(--filter-track) dark:inset-ring dark:inset-ring-(--filter-track-border)"
-      itemClass={(selected) =>
-        `rounded-md px-1 py-1.5 ${
-          selected
-            ? "bg-surface text-ink shadow-sm dark:bg-(--filter-selected) dark:inset-ring dark:inset-ring-(--filter-selected-border)"
-            : "text-muted hover:text-ink"
-        }`
-      }
-    />
-  );
-}
-
-/** Like Segmented, but wraps onto several lines. */
-export function Pills<T extends string>(props: RadioGroupProps<T>) {
-  return (
-    <RadioGroup
-      {...props}
-      className="flex flex-wrap gap-1.5"
-      itemClass={(selected) =>
-        `rounded-full border px-3 py-1 ${
-          selected
-            ? "border-accent bg-accent text-surface dark:border-(--filter-selected-border) dark:bg-(--filter-selected) dark:text-ink"
-            : "border-line bg-surface text-muted hover:text-ink dark:border-(--filter-track-border) dark:bg-(--filter-field)"
-        }`
-      }
+      className="segments"
+      itemClass={(selected) => selected ? "bg-ink text-paper" : "hover:bg-accent-soft"}
     />
   );
 }
@@ -98,7 +75,7 @@ export function FieldLabel({
   htmlFor?: string;
 }) {
   const cls =
-    "text-[0.7rem] font-semibold uppercase tracking-[0.07em] text-muted";
+    "text-sm font-semibold";
   return htmlFor ? (
     <label htmlFor={htmlFor} className={cls}>
       {children}
@@ -116,14 +93,14 @@ export function LockChip({
   onUnlock: () => void;
 }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-mark py-0.5 pr-0.5 pl-2 text-[0.78rem] font-medium text-mark-ink">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-none bg-mark py-0.5 pr-0.5 pl-2 text-[0.78rem] font-medium text-mark-ink">
       <Lock size={12} aria-hidden="true" />
       {name}
       <button
         type="button"
         onClick={onUnlock}
         aria-label={`Unlock ${name}`}
-        className="cursor-pointer rounded-full px-1.5 text-base leading-none hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-accent"
+        className="cursor-pointer rounded-none p-2 text-base leading-none hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-accent"
       >
         <X size={13} aria-hidden="true" />
       </button>
@@ -131,22 +108,8 @@ export function LockChip({
   );
 }
 
-export function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <span
-      className={`font-display font-semibold tracking-[-0.01em] text-ink ${className}`}
-      aria-label="Ranndy"
-      role="img"
-    >
-      <span aria-hidden="true">
-        Ran<span className="wordmark-odd">n</span>dy
-      </span>
-    </span>
-  );
-}
-
 export const filterFieldClass =
-  "rounded-lg border border-line bg-surface text-ink dark:enabled:border-(--filter-border) dark:enabled:bg-(--filter-field)";
+  "border border-ink/60 bg-surface text-ink";
 
 export const inputClass =
-  `${filterFieldClass} w-full px-2.5 py-1.5 text-[0.9rem] placeholder:text-muted/70 focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:bg-sunk disabled:text-muted dark:placeholder:text-muted`;
+  `${filterFieldClass} w-full px-2.5 py-1.5 text-base placeholder:text-muted focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:bg-sunk disabled:text-muted dark:placeholder:text-muted`;

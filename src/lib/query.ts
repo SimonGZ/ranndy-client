@@ -117,32 +117,17 @@ export function namesUrl(apiUrl: string, q: Query): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** “Jo… C…”, “Jo…” or “C…”. Locks are shown as chips instead. */
-function prefixes(q: Query): string | null {
-  const p = [q.fstartswith, q.sstartswith]
-    .filter((s) => s && !isLock(s))
-    .map((s) => `${s}…`)
-    .join(" ");
-  return p ? `“${p}”` : null;
-}
-
-/** e.g. Female · Common · 1996 · “Jo… C…” */
-export function summarize(q: Query): string {
+export function summarize(q: Query): string[] {
+  const prefix = (s: string) => s && !isLock(s) ? ` starting with ${s}` : "";
+  const first = [
+    q.rank === "high" ? "common" : q.rank === "low" ? "rare" : "",
+    q.gender === "any" ? "" : q.gender,
+    "first names",
+  ].filter(Boolean).join(" ");
+  const frequency = { any: "All", high: "Common", medium: "Medium-frequency", low: "Rare" };
   return [
-    q.gender === "any" ? "Any gender" : cap(q.gender),
-    q.rank === "high" ? "Common" : q.rank === "low" ? "Rare" : null,
-    q.year ? String(q.year) : null,
-    prefixes(q),
-    // Surname frequency defaults to Common, so it only appears when changed.
-    q.frequency === "medium"
-      ? "Medium surnames"
-      : q.frequency === "low"
-        ? "Rare surnames"
-        : q.frequency === "any"
-          ? "Any surname"
-          : null,
-    q.race !== "any" ? `>${q.racePercent}% ${raceLabel(q.race)} surnames` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    (first === "first names" ? "All first names" : cap(first)) + prefix(q.fstartswith),
+    frequency[q.frequency] + " surnames" + prefix(q.sstartswith) +
+      (q.race !== "any" ? ` (>${q.racePercent}% ${raceLabel(q.race)})` : ""),
+  ];
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "lucide-react";
 import {
+  DEFAULT_QUERY,
   Frequency,
   Gender,
   MAX_RACE_PERCENT,
@@ -12,7 +14,7 @@ import {
   raceLabel,
 } from "../lib/query";
 import BirthYearField from "./BirthYearField";
-import { FieldLabel, Pills, Segmented, inputClass } from "./ui";
+import { FieldLabel, Segmented, inputClass } from "./ui";
 
 interface FiltersProps {
   query: Query;
@@ -68,7 +70,7 @@ function StartsWith({
 }
 
 const Section = ({ title }: { title: string }) => (
-  <h3 className="-mb-1 font-display text-[1rem] font-semibold text-ink">
+  <h3 className="filter-heading">
     {title}
   </h3>
 );
@@ -76,6 +78,36 @@ const Section = ({ title }: { title: string }) => (
 const Group = ({ children }: { children: React.ReactNode }) => (
   <div className="grid gap-1.5">{children}</div>
 );
+
+function FilterFooter({ onReset }: { onReset: () => void }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
+
+  useEffect(() => {
+    if (status === "idle") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setStatus("copied");
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  return (
+    <footer className="filter-footer">
+      <button type="button" onClick={() => void copyLink()}>
+        <Link size={16} aria-hidden />
+        <span aria-live="polite">{status === "copied" ? "Link copied" : "Copy filter link"}</span>
+      </button>
+      <button type="button" onClick={onReset}>Reset</button>
+      {status === "error" && <p role="alert">Copy the link from the address bar.</p>}
+    </footer>
+  );
+}
 
 export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps) {
   const id = (s: string) => `${idPrefix}-${s}`;
@@ -85,7 +117,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="filter-fields">
       <Section title="First name" />
       <Group>
         <FieldLabel>Gender</FieldLabel>
@@ -121,7 +153,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           onChange={(year) => onQueryChange({ year })}
         />
       </Group>
-      <Group>
+      <div className="prefix-field">
         <FieldLabel htmlFor={id("fs")}>Starts with</FieldLabel>
         <StartsWith
           id={id("fs")}
@@ -130,9 +162,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           placeholder="e.g. Jo"
           kind="first names"
         />
-      </Group>
-
-      <hr className="border-line" />
+      </div>
 
       <Section title="Surname" />
       <Group>
@@ -150,13 +180,16 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
         />
       </Group>
       <Group>
-        <FieldLabel>Race / ethnicity</FieldLabel>
-        <Pills<string>
-          label="Surname race or ethnicity"
-          value={query.race}
-          onChange={(race) => onQueryChange({ race })}
-          options={raceOptions}
-        />
+        <label className="flex items-center justify-between gap-2 text-sm font-semibold">
+          Race / ethnicity
+          <select
+            value={query.race}
+            className="border-b border-ink bg-surface px-2 py-1.5 text-base font-normal"
+            onChange={(event) => onQueryChange({ race: event.target.value })}
+          >
+            {raceOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
         {query.race !== "any" && (
           <div className="grid gap-1 pt-1">
             <div className="flex justify-between gap-2 text-[0.82rem] text-muted">
@@ -179,7 +212,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           </div>
         )}
       </Group>
-      <Group>
+      <div className="prefix-field">
         <FieldLabel htmlFor={id("ss")}>Starts with</FieldLabel>
         <StartsWith
           id={id("ss")}
@@ -188,7 +221,8 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           placeholder="e.g. Mac"
           kind="surnames"
         />
-      </Group>
+      </div>
+      <FilterFooter onReset={() => onQueryChange(DEFAULT_QUERY)} />
     </div>
   );
 }

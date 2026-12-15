@@ -23,7 +23,7 @@ import NameDrawer from "./components/NameDrawer";
 import NameRow from "./components/NameRow";
 import NameSkeleton from "./components/NameSkeleton";
 import { EmptyState, EndOfList, ErrorState } from "./components/States";
-import { LockChip, Wordmark } from "./components/ui";
+import { LockChip } from "./components/ui";
 
 type Status = "loading" | "ready" | "error";
 interface NoMatch {
@@ -53,15 +53,12 @@ function App() {
   const [noMatch, setNoMatch] = useState<NoMatch | null>(null);
 
   const [selected, setSelected] = useState<NamePair | null>(null);
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [lastViewedIndex, setLastViewedIndex] = useState<number | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
 
   const canShowSidebar = useMediaQuery("(min-width: 768px)");
-  const inlineActions = useMediaQuery(
-    "(min-width: 1024px) and (hover: hover) and (pointer: fine)",
-  );
   const { isDarkMode, toggleDarkMode } = useTheme();
 
   const abortRef = useRef<AbortController | null>(null);
@@ -126,7 +123,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    setExpandedIndex(null);
+    setLastViewedIndex(null);
     let timer: number | undefined;
     if (debounceFetch) {
       setStatus("loading");
@@ -171,16 +168,6 @@ function App() {
   // ---------- actions ----------
   const lockedFirst = lockedName(query.fstartswith);
   const lockedLast = lockedName(query.sstartswith);
-
-  const copyName = async (name: Name) => {
-    const text = `${name.first} ${name.last}`;
-    try {
-      await writeNameToClipboard(text);
-      showToast(`Copied “${text}”`);
-    } catch {
-      showToast("Couldn’t copy. Select the name and copy it instead.");
-    }
-  };
 
   const toggleLockFirst = (name: Name) => {
     const locked = query.fstartswith === lockValue(name.first);
@@ -266,25 +253,20 @@ function App() {
         endMessage={status === "error" ? null : <EndOfList />}
         style={{ overflow: "visible" }}
       >
-        <ul className={inlineActions ? "grid grid-cols-[minmax(0,1fr)] gap-px p-2" : ""}>
-          {pairs.map((pair, i) => {
-            const name = toName(pair);
-            return (
-              <NameRow
-                key={`${i}-${name.first}-${name.last}`}
-                name={name}
-                lockedFirst={!!lockedFirst}
-                lockedLast={!!lockedLast}
-                expanded={expandedIndex === i}
-                inlineActions={inlineActions}
-                onToggle={() => setExpandedIndex(expandedIndex === i ? null : i)}
-                onOpen={() => setSelected(pair)}
-                onCopy={() => void copyName(name)}
-                onLockFirst={() => toggleLockFirst(name)}
-                onLockLast={() => toggleLockLast(name)}
-              />
-            );
-          })}
+        <ul className="directory">
+          {pairs.map((pair, i) => (
+            <NameRow
+              key={i}
+              name={toName(pair)}
+              lockedFirst={!!lockedFirst}
+              lockedLast={!!lockedLast}
+              lastViewed={lastViewedIndex === i}
+              onOpen={() => {
+                setLastViewedIndex(i);
+                setSelected(pair);
+              }}
+            />
+          ))}
         </ul>
         {status === "error" && (
           <ErrorState compact detail={error ?? undefined} onRetry={() => void fetchPage(query, false)} />
@@ -294,65 +276,52 @@ function App() {
   };
 
   const selectedName = selected ? toName(selected) : null;
-  const iconButton =
-    "grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-accent";
+  const filterLabel = canShowSidebar ? (showSidebar ? "Hide filters" : "Show filters") : "Filters";
+
+  const sidebarVisible = canShowSidebar && showSidebar;
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 pr-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:px-6">
-          <h1 className="text-[1.45rem] leading-none">
-            <Wordmark />
-          </h1>
-          <span className="flex-1" />
-          <button
-            type="button"
-            className={iconButton}
-            onClick={() => (canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true))}
-            aria-label={canShowSidebar ? (showSidebar ? "Hide filters" : "Show filters") : "Edit filters"}
-            aria-pressed={canShowSidebar ? showSidebar : undefined}
-          >
-            <SlidersHorizontal size={19} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={iconButton}
-            onClick={toggleDarkMode}
-            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {isDarkMode ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
-          </button>
-        </div>
-
-        <div className="grid gap-1.5 px-4 pb-2.5 md:hidden">
-          <button
-            type="button"
-            onClick={() => setSheetOpen(true)}
-            className="flex min-w-0 cursor-pointer items-center gap-1.5 py-1 text-left text-[0.86rem] font-medium text-ink"
-            aria-label={`Filters: ${summarize(query)}. Edit filters`}
-          >
-            <SlidersHorizontal size={15} className="shrink-0 text-muted" aria-hidden="true" />
-            <span className="truncate">{summarize(query)}</span>
-          </button>
-          {lockChips && <div className="flex flex-wrap gap-1.5">{lockChips}</div>}
+      <header className="masthead">
+        <div className="masthead-inner">
+          <div className="brand">
+            <img src={import.meta.env.BASE_URL + "specs.svg"} alt="" width="88" height="66" />
+            <h1>Ranndy</h1>
+            <div className="edition">
+              <span>Edition</span>
+              <strong className={query.year ? "dated" : undefined}>{query.year || "All years"}</strong>
+            </div>
+          </div>
+          <div className="masthead-tools">
+            <button
+              onClick={() => canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true)}
+              aria-expanded={canShowSidebar ? showSidebar : sheetOpen}
+              aria-haspopup={canShowSidebar ? undefined : "dialog"}
+            >
+              <SlidersHorizontal size={19} aria-hidden />{filterLabel}
+            </button>
+            <button onClick={toggleDarkMode} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
+              {isDarkMode ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl sm:px-6 sm:py-6 md:flex md:gap-6">
-        {canShowSidebar && showSidebar && (
-          <aside
-            aria-label="Filters"
-            className="sticky top-20 max-h-[calc(100dvh-6.5rem)] w-72 shrink-0 self-start overflow-y-auto rounded-xl border border-line bg-surface p-5"
-          >
+      <div className="directory-layout">
+        {sidebarVisible && (
+          <aside aria-label="Filters" className="filter-column">
             <Filters query={query} onQueryChange={updateQuery} idPrefix="side" />
           </aside>
         )}
 
         <main className="min-w-0 flex-1">
-          {canShowSidebar && lockChips && <div className="mb-3 flex flex-wrap gap-1.5">{lockChips}</div>}
-          <div className="sm:rounded-xl sm:border sm:border-line sm:bg-surface" aria-busy={status === "loading"}>
-            {renderList()}
-          </div>
+          {!sidebarVisible && (
+            <p className="criteria">
+              {summarize(query).map((criterion) => <span key={criterion}>{criterion}</span>)}
+            </p>
+          )}
+          {lockChips && <div className="flex flex-wrap gap-2 py-2">{lockChips}</div>}
+          <div aria-busy={status === "loading"}>{renderList()}</div>
         </main>
       </div>
 
@@ -379,7 +348,7 @@ function App() {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
       >
         {toast && (
           <span
