@@ -104,6 +104,16 @@ export default function NameDrawer({
       ref={ref}
       className="panel"
       aria-labelledby="drawer-title"
+      onKeyDown={(event) => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const navigate = event.key === "ArrowLeft" ? onPrevious : onNext;
+        if (navigate) {
+          titleRef.current?.focus({ preventScroll: true });
+          navigate();
+        }
+      }}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose(); // click on the backdrop
@@ -116,10 +126,10 @@ export default function NameDrawer({
               {first.name} {last.name}
             </h2>
             <div className="flex shrink-0">
-              <button type="button" disabled={!onPrevious} onClick={onPrevious} aria-label="Previous name">
+              <button type="button" disabled={!onPrevious} onClick={onPrevious} aria-label="Previous name" aria-keyshortcuts="ArrowLeft">
                 <ChevronLeft size={20} aria-hidden />
               </button>
-              <button type="button" disabled={!onNext} onClick={onNext} aria-label="Next name">
+              <button type="button" disabled={!onNext} onClick={onNext} aria-label="Next name" aria-keyshortcuts="ArrowRight">
                 <ChevronRight size={20} aria-hidden />
               </button>
             </div>

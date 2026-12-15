@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, Lock } from "lucide-react";
 import {
   DEFAULT_QUERY,
   Frequency,
@@ -48,30 +48,50 @@ function StartsWith({
 }) {
   const locked = lockedName(value);
   const [text, setText] = useState(locked ? "" : value);
-  useEffect(() => {
-    if (!isLock(value)) setText((t) => (t.trim() === value ? t : value));
+  const input = useRef<HTMLInputElement>(null);
+  const focusAfterUnlock = useRef(false);
+
+  useLayoutEffect(() => {
+    if (isLock(value)) return;
+    setText((t) => (t.trim() === value ? t : value));
+    if (focusAfterUnlock.current) {
+      focusAfterUnlock.current = false;
+      input.current?.focus();
+    }
   }, [value]);
 
   return (
     <>
-      <input
-        id={id}
-        type="search"
-        className={searchInputClass}
-        placeholder={locked ? "" : placeholder}
-        autoComplete="off"
-        disabled={!!locked}
-        value={locked ? "" : text}
-        onChange={(e) => {
-          setText(e.target.value);
-          const next = e.target.value.trim();
-          if (next !== value) onChange(next);
-        }}
-      />
-      {locked && (
-        <button type="button" className="col-span-full text-left text-sm underline" onClick={onUnlock}>
-          Unlock {locked}
+      {locked ? (
+        <button
+          id={id}
+          type="button"
+          className="flex min-h-11 items-center justify-between gap-2 border-b border-ink bg-sunk px-2 text-left font-medium hover:bg-accent-soft"
+          aria-label={`Unlock ${locked}`}
+          title={`Unlock ${locked}`}
+          onClick={() => {
+            focusAfterUnlock.current = true;
+            onUnlock();
+          }}
+        >
+          <span className="truncate">{locked}</span>
+          <Lock size={16} className="shrink-0" aria-hidden />
         </button>
+      ) : (
+        <input
+          ref={input}
+          id={id}
+          type="search"
+          className={`${searchInputClass} min-h-11`}
+          placeholder={placeholder}
+          autoComplete="off"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const next = e.target.value.trim();
+            if (next !== value) onChange(next);
+          }}
+        />
       )}
       {missing && value && (
         <p className="text-sm text-danger" role="status">

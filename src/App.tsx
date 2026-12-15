@@ -53,7 +53,8 @@ function App() {
   const [noMatch, setNoMatch] = useState<NoMatch | null>(null);
 
   const [storyYear, setStoryYear] = useState(() => new Date().getFullYear());
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  // Keep the displayed pair stable while a lock refreshes the directory.
+  const [selected, setSelected] = useState<NamePair | null>(null);
   const prefixes = useRef({ fstartswith: "", sstartswith: "" });
   const [lastViewedIndex, setLastViewedIndex] = useState<number | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
@@ -114,7 +115,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    setDetailsOpen(false);
     setLastViewedIndex(null);
     let timer: number | undefined;
     if (debounceFetch) {
@@ -139,6 +139,7 @@ function App() {
 
   useEffect(() => {
     const onPop = () => {
+      setSelected(null);
       prefixes.current = { fstartswith: "", sstartswith: "" };
       updateQuery(parseQuery(window.location.search));
     };
@@ -169,7 +170,10 @@ function App() {
   };
 
   const toggleLock = (field: "fstartswith" | "sstartswith", name: string) => {
-    setDetailsOpen(false);
+    // Disable navigation immediately, before the fetch effect runs.
+    setPairs([]);
+    setStatus("loading");
+    setLastViewedIndex(null);
     if (query[field] === lockValue(name)) return unlock(field);
     if (!isLock(query[field])) prefixes.current[field] = query[field];
     updateQuery({ [field]: lockValue(name) });
@@ -185,6 +189,11 @@ function App() {
       )}
     </>
   );
+
+  const viewName = (index: number) => {
+    setLastViewedIndex(index);
+    setSelected(pairs[index]);
+  };
 
   // ---------- list body ----------
   const renderEmpty = () => {
@@ -255,10 +264,7 @@ function App() {
               lockedFirst={!!lockedFirst}
               lockedLast={!!lockedLast}
               lastViewed={lastViewedIndex === i}
-              onOpen={() => {
-                setLastViewedIndex(i);
-                setDetailsOpen(true);
-              }}
+              onOpen={() => viewName(i)}
             />
           ))}
         </ul>
@@ -271,20 +277,23 @@ function App() {
 
   // Browsing in the drawer doesn't trigger the directory's scroll listener.
   useEffect(() => {
-    if (detailsOpen && hasMore && lastViewedIndex === pairs.length - 1) {
+    if (selected && hasMore && lastViewedIndex === pairs.length - 1) {
       void fetchPage(query, false);
     }
-  }, [detailsOpen, hasMore, lastViewedIndex, pairs.length, fetchPage, query]);
+  }, [selected, hasMore, lastViewedIndex, pairs.length, fetchPage, query]);
 
   const closeDetails = () => {
-    setDetailsOpen(false);
+    setSelected(null);
     // Native dialog focus returns to the opener, which may be several names back.
     requestAnimationFrame(() => {
       document.querySelector<HTMLButtonElement>('.directory-name[aria-current="true"]')?.focus();
     });
   };
 
-  const selected = detailsOpen && lastViewedIndex !== null ? pairs[lastViewedIndex] : null;
+  // After a lock change, browse from the start without repeating the open name.
+  const startsWithSelection = selected && pairs[0] &&
+    selected[0]?.id === pairs[0][0]?.id && selected[1]?.id === pairs[0][1]?.id;
+  const nextIndex = lastViewedIndex !== null ? lastViewedIndex + 1 : Number(!!startsWithSelection);
   const selectedName = selected ? toName(selected) : null;
   const filterLabel = canShowSidebar ? (showSidebar ? "Hide filters" : "Show filters") : "Filters";
 
@@ -361,9 +370,8 @@ function App() {
       <NameDrawer
         namePair={selected}
         onPrevious={lastViewedIndex !== null && lastViewedIndex > 0
-          ? () => setLastViewedIndex(lastViewedIndex - 1) : undefined}
-        onNext={lastViewedIndex !== null && lastViewedIndex < pairs.length - 1
-          ? () => setLastViewedIndex(lastViewedIndex + 1) : undefined}
+          ? () => viewName(lastViewedIndex - 1) : undefined}
+        onNext={nextIndex < pairs.length ? () => viewName(nextIndex) : undefined}
         onClose={closeDetails}
         onCopy={writeNameToClipboard}
         onLockFirst={() => selectedName && toggleLock("fstartswith", selectedName.first)}
