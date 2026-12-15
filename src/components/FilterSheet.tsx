@@ -1,20 +1,23 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { Query } from "../lib/query";
-import Filters from "./Filters";
+import Filters, { type FiltersProps } from "./Filters";
 
 /** Filters as a bottom sheet for narrow layouts. */
 export default function FilterSheet({
   open,
   onClose,
-  query,
-  onQueryChange,
-}: {
+  status,
+  onRetry,
+  ...filters
+}: Omit<FiltersProps, "idPrefix"> & {
   open: boolean;
   onClose: () => void;
-  query: Query;
-  onQueryChange: (changes: Partial<Query>, debounceFetch?: boolean) => void;
+  status: "loading" | "ready" | "error";
+  onRetry: () => void;
 }) {
+  const loading = status === "loading";
+  const failed = status === "error";
+  const empty = !!filters.noMatch;
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -43,10 +46,12 @@ export default function FilterSheet({
             </button>
           </header>
           <div className="sheet-scroll">
-            <Filters query={query} onQueryChange={onQueryChange} idPrefix="sheet" />
+            <Filters {...filters} idPrefix="sheet" />
           </div>
-          <button type="button" onClick={onClose} className="show-names">
-            Show names <ArrowRight size={24} aria-hidden />
+          <button type="button" onClick={failed ? onRetry : onClose} className="show-names"
+            disabled={loading || empty} aria-live="polite">
+            {loading ? "Checking names…" : failed ? "Couldn’t load names · Retry" : empty ? "No matching names" :
+              <>Show names <ArrowRight size={24} aria-hidden /></>}
           </button>
         </div>
       )}

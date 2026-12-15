@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
-import { Moon, SlidersHorizontal, Sun } from "lucide-react";
+import { Moon, Shuffle, SlidersHorizontal, Sun } from "lucide-react";
 import { Name, NamePair } from "./types";
 import {
   DEFAULT_QUERY,
@@ -52,7 +52,9 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [noMatch, setNoMatch] = useState<NoMatch | null>(null);
 
-  const [selected, setSelected] = useState<NamePair | null>(null);
+  const [storyYear, setStoryYear] = useState(() => new Date().getFullYear());
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const prefixes = useRef({ fstartswith: "", sstartswith: "" });
   const [lastViewedIndex, setLastViewedIndex] = useState<number | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -112,6 +114,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    setDetailsOpen(false);
     setLastViewedIndex(null);
     let timer: number | undefined;
     if (debounceFetch) {
@@ -135,7 +138,10 @@ function App() {
   }, [query]);
 
   useEffect(() => {
-    const onPop = () => updateQuery(parseQuery(window.location.search));
+    const onPop = () => {
+      prefixes.current = { fstartswith: "", sstartswith: "" };
+      updateQuery(parseQuery(window.location.search));
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [updateQuery]);
@@ -158,23 +164,24 @@ function App() {
   const lockedFirst = lockedName(query.fstartswith);
   const lockedLast = lockedName(query.sstartswith);
 
-  const toggleLockFirst = (name: Name) => {
-    const locked = query.fstartswith === lockValue(name.first);
-    updateQuery({ fstartswith: locked ? "" : lockValue(name.first) });
+  const unlock = (field: "fstartswith" | "sstartswith") => {
+    updateQuery({ [field]: prefixes.current[field] });
   };
 
-  const toggleLockLast = (name: Name) => {
-    const locked = query.sstartswith === lockValue(name.last);
-    updateQuery({ sstartswith: locked ? "" : lockValue(name.last) });
+  const toggleLock = (field: "fstartswith" | "sstartswith", name: string) => {
+    setDetailsOpen(false);
+    if (query[field] === lockValue(name)) return unlock(field);
+    if (!isLock(query[field])) prefixes.current[field] = query[field];
+    updateQuery({ [field]: lockValue(name) });
   };
 
   const lockChips = (lockedFirst || lockedLast) && (
     <>
       {lockedFirst && (
-        <LockChip name={lockedFirst} onUnlock={() => updateQuery({ fstartswith: "" })} />
+        <LockChip name={lockedFirst} onUnlock={() => unlock("fstartswith")} />
       )}
       {lockedLast && (
-        <LockChip name={lockedLast} onUnlock={() => updateQuery({ sstartswith: "" })} />
+        <LockChip name={lockedLast} onUnlock={() => unlock("sstartswith")} />
       )}
     </>
   );
@@ -189,7 +196,7 @@ function App() {
           title={`No names with “${lockedFirst}” match these filters`}
           body="The locked first name isn’t in the data for this gender or birth year."
           action={`Unlock ${lockedFirst}`}
-          onAction={() => updateQuery({ fstartswith: "" })}
+          onAction={() => unlock("fstartswith")}
         />
       );
     }
@@ -250,7 +257,7 @@ function App() {
               lastViewed={lastViewedIndex === i}
               onOpen={() => {
                 setLastViewedIndex(i);
-                setSelected(pair);
+                setDetailsOpen(true);
               }}
             />
           ))}
@@ -262,10 +269,31 @@ function App() {
     );
   };
 
+  // Browsing in the drawer doesn't trigger the directory's scroll listener.
+  useEffect(() => {
+    if (detailsOpen && hasMore && lastViewedIndex === pairs.length - 1) {
+      void fetchPage(query, false);
+    }
+  }, [detailsOpen, hasMore, lastViewedIndex, pairs.length, fetchPage, query]);
+
+  const closeDetails = () => {
+    setDetailsOpen(false);
+    // Native dialog focus returns to the opener, which may be several names back.
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>('.directory-name[aria-current="true"]')?.focus();
+    });
+  };
+
+  const selected = detailsOpen && lastViewedIndex !== null ? pairs[lastViewedIndex] : null;
   const selectedName = selected ? toName(selected) : null;
   const filterLabel = canShowSidebar ? (showSidebar ? "Hide filters" : "Show filters") : "Filters";
 
   const sidebarVisible = canShowSidebar && showSidebar;
+  const filters = {
+    query, onQueryChange: updateQuery, storyYear, setStoryYear, onUnlock: unlock,
+    noMatch: status === "ready" ? noMatch : null,
+  };
+  const toggleFilters = () => canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true);
 
   return (
     <div className="min-h-dvh">
@@ -282,11 +310,14 @@ function App() {
           <div className="masthead-tools">
             <button
               type="button"
-              onClick={() => canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true)}
+              onClick={toggleFilters}
               aria-expanded={canShowSidebar ? showSidebar : sheetOpen}
               aria-haspopup={canShowSidebar ? undefined : "dialog"}
             >
               <SlidersHorizontal size={19} aria-hidden />{filterLabel}
+            </button>
+            <button type="button" onClick={() => updateQuery({})} disabled={status === "loading" || !!(lockedFirst && lockedLast)}>
+              <Shuffle size={18} aria-hidden />Shuffle
             </button>
             <button type="button" onClick={toggleDarkMode} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
               {isDarkMode ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
@@ -299,17 +330,20 @@ function App() {
         {sidebarVisible && (
           <aside aria-label="Filters" className="filter-column">
             <h2 className="sr-only">Filters</h2>
-            <Filters query={query} onQueryChange={updateQuery} idPrefix="side" />
+            <Filters {...filters} idPrefix="side" />
           </aside>
         )}
 
         <main className="min-w-0 flex-1">
-          {!sidebarVisible && (
-            <p className="criteria">
-              {summarize(query).map((criterion) => <span key={criterion}>{criterion}</span>)}
-            </p>
-          )}
-          {lockChips && <div className="flex flex-wrap gap-2 py-2">{lockChips}</div>}
+          <div className="directory-controls">
+            {!sidebarVisible && (
+              <button type="button" className="criteria" onClick={toggleFilters}>
+                {summarize(query).map((criterion) => <span key={criterion}>{criterion}</span>)}
+                {!!query.year && <strong className="md:hidden">Born in {query.year}</strong>}
+              </button>
+            )}
+            {lockChips && <div className="flex flex-wrap gap-2 py-2">{lockChips}</div>}
+          </div>
           <div aria-busy={status === "loading"}>{renderList()}</div>
         </main>
       </div>
@@ -318,17 +352,22 @@ function App() {
         <FilterSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          query={query}
-          onQueryChange={updateQuery}
+          {...filters}
+          status={status === "error" && pairs.length ? "ready" : status}
+          onRetry={() => void fetchPage(query, true)}
         />
       )}
 
       <NameDrawer
         namePair={selected}
-        onClose={() => setSelected(null)}
+        onPrevious={lastViewedIndex !== null && lastViewedIndex > 0
+          ? () => setLastViewedIndex(lastViewedIndex - 1) : undefined}
+        onNext={lastViewedIndex !== null && lastViewedIndex < pairs.length - 1
+          ? () => setLastViewedIndex(lastViewedIndex + 1) : undefined}
+        onClose={closeDetails}
         onCopy={writeNameToClipboard}
-        onLockFirst={() => selectedName && toggleLockFirst(selectedName)}
-        onLockLast={() => selectedName && toggleLockLast(selectedName)}
+        onLockFirst={() => selectedName && toggleLock("fstartswith", selectedName.first)}
+        onLockLast={() => selectedName && toggleLock("sstartswith", selectedName.last)}
         isFirstNameLocked={!!selectedName && query.fstartswith === lockValue(selectedName.first)}
         isLastNameLocked={!!selectedName && query.sstartswith === lockValue(selectedName.last)}
         birthYear={query.year}

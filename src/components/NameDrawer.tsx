@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, Lock, LockOpen, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Lock, LockOpen, X } from "lucide-react";
 import { NamePair } from "../types";
 import PopularityChart from "./PopularityChart";
 import SurnameBars from "./SurnameBars";
 
 interface NameDrawerProps {
+  onPrevious?: () => void;
+  onNext?: () => void;
   namePair: NamePair | null;
   onClose: () => void;
   onCopy: (name: string) => Promise<void>;
@@ -63,6 +65,8 @@ function CopyNameButton({ onCopy }: { onCopy: () => Promise<void> }) {
 
 export default function NameDrawer({
   namePair,
+  onPrevious,
+  onNext,
   onClose,
   onCopy,
   onLockFirst,
@@ -72,14 +76,22 @@ export default function NameDrawer({
   birthYear,
 }: NameDrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const open = !!namePair;
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      titleRef.current?.focus({ preventScroll: true });
+    }
     if (!open && d.open) d.close();
   }, [open]);
+
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [namePair]);
 
   const first = namePair?.[0];
   const last = namePair?.[1];
@@ -100,7 +112,17 @@ export default function NameDrawer({
       {first && last && (
         <div className="name-details">
           <header className="drawer-heading">
-            <h2 id="drawer-title">{first.name} {last.name}</h2>
+            <h2 ref={titleRef} id="drawer-title" tabIndex={-1} className="outline-none" aria-live="polite">
+              {first.name} {last.name}
+            </h2>
+            <div className="flex shrink-0">
+              <button type="button" disabled={!onPrevious} onClick={onPrevious} aria-label="Previous name">
+                <ChevronLeft size={20} aria-hidden />
+              </button>
+              <button type="button" disabled={!onNext} onClick={onNext} aria-label="Next name">
+                <ChevronRight size={20} aria-hidden />
+              </button>
+            </div>
             <button type="button" onClick={onClose} aria-label="Close details">
               <X size={22} aria-hidden />
             </button>
@@ -122,6 +144,7 @@ export default function NameDrawer({
           </div>
 
           <PopularityChart
+            key={first.id}
             firstName={first.name}
             gender={first.gender === "M" ? "male" : "female"}
             rank={first.rank}

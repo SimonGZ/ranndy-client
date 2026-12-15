@@ -1,9 +1,8 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { MAX_YEAR, MIN_YEAR } from "../lib/query";
 import { filterFieldClass, inputClass } from "./ui";
 
-const THIS_YEAR = new Date().getFullYear();
 const RANGE_MSG = `Ranndy has names from ${MIN_YEAR} to ${MAX_YEAR}.`;
 const inRange = (y: number) => y >= MIN_YEAR && y <= MAX_YEAR;
 const digits = (s: string) => s.replace(/\D/g, "");
@@ -17,19 +16,21 @@ const ageInStory = (birthYear: number, storyYear: number) =>
 export default function BirthYearField({
   id,
   year,
+  storyYear,
+  setStoryYear,
   onChange,
 }: {
   id: string;
   year: number;
+  storyYear: number;
+  setStoryYear: (year: number) => void;
   onChange: (year: number) => void;
 }) {
   const [yearText, setYearText] = useState(year ? String(year) : "");
-  const [storyText, setStoryText] = useState(String(THIS_YEAR));
-  const [ageText, setAgeText] = useState(() => ageInStory(year, THIS_YEAR));
+  const [storyText, setStoryText] = useState(String(storyYear));
+  const [ageText, setAgeText] = useState(() => ageInStory(year, storyYear));
   const [message, setMessage] = useState<{ text: ReactNode; error?: boolean } | null>(null);
 
-  // The last complete story year, so a half-typed "19" never counts as year 19.
-  const [storyYear, setStoryYear] = useState(THIS_YEAR);
   const applied = year ? String(year) : "any year";
 
   // Follow changes made elsewhere (URL, back/forward, the other filter panel).
@@ -136,26 +137,34 @@ export default function BirthYearField({
   };
 
   const stepClass =
-    `${filterFieldClass} grid place-items-center hover:bg-sunk`;
+    `${filterFieldClass} grid h-11 place-items-center enabled:hover:bg-sunk`;
   const smallInput = `${inputClass} w-0 flex-1 px-1 text-center tabular-nums`;
 
   return (
     <div className="grid gap-2">
-      <div className="grid grid-cols-[34px_1fr_34px] gap-1">
-        <button type="button" className={stepClass} onClick={() => step(-1)} aria-label="One year earlier">
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] gap-1">
+        <button type="button" className={stepClass} disabled={year === MIN_YEAR} onClick={() => step(-1)} aria-label="One year earlier">
           <Minus size={15} aria-hidden="true" />
         </button>
-        <input
-          id={id}
-          className={`${inputClass} text-center text-[1.05rem] font-semibold tabular-nums tracking-[0.04em]`}
-          inputMode="numeric"
-          placeholder="Any year"
-          autoComplete="off"
-          value={yearText}
-          onChange={(e) => onYearInput(e.target.value)}
-          onBlur={onBlur}
-        />
-        <button type="button" className={stepClass} onClick={() => step(1)} aria-label="One year later">
+        <div className="relative">
+          <input
+            id={id}
+            className={`${inputClass} h-11 text-center text-[1.05rem] font-semibold tabular-nums tracking-[0.04em]`}
+            inputMode="numeric"
+            placeholder="Any year"
+            autoComplete="off"
+            value={yearText}
+            onChange={(e) => onYearInput(e.target.value)}
+            onBlur={onBlur}
+          />
+          {!!year && (
+            <button type="button" className="absolute inset-y-0 right-0 grid w-11 place-items-center"
+              aria-label="Clear birth year" onClick={() => onYearInput("")}>
+              <X size={16} aria-hidden />
+            </button>
+          )}
+        </div>
+        <button type="button" className={stepClass} disabled={year >= MAX_YEAR} onClick={() => step(1)} aria-label="One year later">
           <Plus size={15} aria-hidden="true" />
         </button>
       </div>
@@ -182,14 +191,10 @@ export default function BirthYearField({
         />
       </div>
       <p
-        className={`text-[0.76rem] leading-snug ${message?.error ? "text-danger" : "text-muted"}`}
+        className={`empty:hidden text-[0.76rem] leading-snug ${message?.error ? "text-danger" : "text-muted"}`}
         aria-live="polite"
       >
-        {message
-          ? message.text
-          : year
-            ? <>Names given to babies born in <b className="font-semibold text-ink">{year}</b>.</>
-            : "Leave blank for any year."}
+        {message?.text}
       </p>
     </div>
   );

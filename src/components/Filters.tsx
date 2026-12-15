@@ -12,11 +12,16 @@ import {
   isLock,
   lockedName,
   raceLabel,
+  toSearch,
 } from "../lib/query";
 import BirthYearField from "./BirthYearField";
 import { FieldLabel, Segmented, searchInputClass } from "./ui";
 
-interface FiltersProps {
+export interface FiltersProps {
+  storyYear: number;
+  setStoryYear: (year: number) => void;
+  noMatch: { first: boolean; last: boolean } | null;
+  onUnlock: (field: "fstartswith" | "sstartswith") => void;
   query: Query;
   onQueryChange: (changes: Partial<Query>, debounceFetch?: boolean) => void;
   /** Prefix for element ids, so the sidebar and the sheet can coexist. */
@@ -30,11 +35,15 @@ function StartsWith({
   onChange,
   placeholder,
   kind,
+  missing,
+  onUnlock,
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  missing?: boolean;
+  onUnlock: () => void;
   kind: "first names" | "surnames";
 }) {
   const locked = lockedName(value);
@@ -60,9 +69,13 @@ function StartsWith({
         }}
       />
       {locked && (
-        <p className="text-[0.76rem] leading-snug text-muted">
-          Unlock <b className="font-semibold text-ink">{locked}</b> to filter{" "}
-          {kind} by letters.
+        <button type="button" className="col-span-full text-left text-sm underline" onClick={onUnlock}>
+          Unlock {locked}
+        </button>
+      )}
+      {missing && value && (
+        <p className="text-sm text-danger" role="status">
+          {locked ? `“${locked}” doesn’t match these filters.` : `No ${kind} start with “${value}” under these filters.`}
         </p>
       )}
     </>
@@ -79,7 +92,7 @@ const Group = ({ children }: { children: React.ReactNode }) => (
   <div className="filter-group">{children}</div>
 );
 
-function FilterFooter({ onReset }: { onReset: () => void }) {
+function FilterFooter({ onReset, atDefaults }: { onReset: () => void; atDefaults: boolean }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
 
   useEffect(() => {
@@ -103,13 +116,13 @@ function FilterFooter({ onReset }: { onReset: () => void }) {
         <Link size={16} aria-hidden />
         <span aria-live="polite">{status === "copied" ? "Link copied" : "Copy filter link"}</span>
       </button>
-      <button type="button" onClick={onReset}>Reset</button>
+      <button type="button" disabled={atDefaults} onClick={onReset}>Reset to defaults</button>
       {status === "error" && <p role="alert">Copy the link from the address bar.</p>}
     </footer>
   );
 }
 
-export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps) {
+export default function Filters({ query, onQueryChange, idPrefix, storyYear, setStoryYear, noMatch, onUnlock }: FiltersProps) {
   const id = (s: string) => `${idPrefix}-${s}`;
   const raceOptions = [
     { value: "any", label: "Any" },
@@ -150,7 +163,9 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
         <BirthYearField
           id={id("year")}
           year={query.year}
-          onChange={(year) => onQueryChange({ year })}
+          storyYear={storyYear}
+          setStoryYear={setStoryYear}
+          onChange={(year) => onQueryChange({ year }, true)}
         />
       </Group>
       <div className="prefix-field">
@@ -161,6 +176,8 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           onChange={(fstartswith) => onQueryChange({ fstartswith }, true)}
           placeholder="e.g. Jo"
           kind="first names"
+          missing={noMatch?.first}
+          onUnlock={() => onUnlock("fstartswith")}
         />
       </div>
 
@@ -181,7 +198,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
       </Group>
       <Group>
         <label className="flex items-center justify-between gap-2 text-sm font-semibold">
-          Race / ethnicity
+          Surname demographics
           <select
             value={query.race}
             className="border-b border-ink bg-surface px-2 py-1.5 text-base font-normal"
@@ -205,7 +222,7 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
               max={MAX_RACE_PERCENT}
               value={query.racePercent}
               onChange={(e) =>
-                onQueryChange({ racePercent: parseInt(e.target.value, 10) })
+                onQueryChange({ racePercent: parseInt(e.target.value, 10) }, true)
               }
               className="w-full"
             />
@@ -220,9 +237,11 @@ export default function Filters({ query, onQueryChange, idPrefix }: FiltersProps
           onChange={(sstartswith) => onQueryChange({ sstartswith }, true)}
           placeholder="e.g. Mac"
           kind="surnames"
+          missing={noMatch?.last}
+          onUnlock={() => onUnlock("sstartswith")}
         />
       </div>
-      <FilterFooter onReset={() => onQueryChange(DEFAULT_QUERY)} />
+      <FilterFooter atDefaults={!toSearch(query)} onReset={() => onQueryChange(DEFAULT_QUERY)} />
     </div>
   );
 }

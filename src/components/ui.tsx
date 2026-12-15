@@ -100,7 +100,7 @@ export function LockChip({
         type="button"
         onClick={onUnlock}
         aria-label={`Unlock ${name}`}
-        className="rounded-none p-2 text-base leading-none hover:bg-black/10"
+        className="grid size-11 place-items-center hover:bg-black/10"
       >
         <X size={13} aria-hidden="true" />
       </button>
