@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ArrowRight, X } from "lucide-react";
 import Filters, { type FiltersProps } from "./Filters";
 
@@ -20,7 +20,7 @@ export default function FilterSheet({
   const empty = !!filters.noMatch;
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();

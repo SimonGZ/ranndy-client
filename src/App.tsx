@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import InfiniteScroll from "react-infinite-scroll-component";
-import { Moon, Shuffle, SlidersHorizontal, Sun } from "lucide-react";
+import { ChevronDown, Moon, Shuffle, SlidersHorizontal, Sun } from "lucide-react";
 import { Name, NamePair } from "./types";
 import {
   DEFAULT_QUERY,
@@ -304,6 +305,17 @@ function App() {
     query, onQueryChange: updateQuery, storyYear, setStoryYear, onUnlock: unlock,
     noMatch: status === "ready" ? noMatch : null,
   };
+  const editBirthYear = () => {
+    // Keep focus inside the tap event so mobile keyboards can open.
+    flushSync(() => canShowSidebar ? setShowSidebar(true) : setSheetOpen(true));
+    const field = document.getElementById(canShowSidebar ? "side-year" : "sheet-year");
+    if (field instanceof HTMLInputElement) {
+      field.focus({ preventScroll: true });
+      field.select();
+      field.scrollIntoView({ block: "nearest" });
+    }
+  };
+
   const toggleFilters = () => canShowSidebar ? setShowSidebar(!showSidebar) : setSheetOpen(true);
 
   return (
@@ -313,10 +325,15 @@ function App() {
           <div className="brand">
             <img src={import.meta.env.BASE_URL + "specs.svg"} alt="" width="88" height="66" />
             <h1>Ranndy</h1>
-            <div className="edition">
-              <span>Edition</span>
-              <strong className={query.year ? "dated" : undefined}>{query.year || "All years"}</strong>
-            </div>
+            <button
+              type="button"
+              className="year-shortcut"
+              onClick={editBirthYear}
+              aria-haspopup={canShowSidebar ? undefined : "dialog"}
+            >
+              <span>Birth year <ChevronDown size={14} aria-hidden /></span>
+              <strong className={query.year ? "dated" : undefined}>{query.year || "Any"}</strong>
+            </button>
           </div>
           <div className="masthead-tools">
             <button

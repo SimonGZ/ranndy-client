@@ -75,21 +75,32 @@
 .brand { gap: .75rem; }
 .brand h1 { font: italic 900 clamp(3.5rem, 6.5vw, 4.75rem)/1 Arial, sans-serif; letter-spacing: -.091em; }
 .brand img { width: clamp(4rem, 7.5vw, 5.5rem); }
-.edition {
+.year-shortcut {
+  text-align: left;
+  min-height: 44px;
   font-family: Arial, sans-serif;
   margin-left: 1rem;
   padding-left: 1.4rem;
   border-left: 2px solid;
   line-height: 1;
 }
-.edition span { display: block; font: bold .875rem monospace; text-transform: uppercase; letter-spacing: .2em; }
-.edition strong { display: block; font-size: 2.1rem; line-height: 2.6rem; letter-spacing: -.055em; }
-.edition .dated { font-size: 2.65rem; }
+.year-shortcut span {
+  display: flex;
+  align-items: center;
+  gap: .2rem;
+  font: bold .875rem monospace;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  white-space: nowrap;
+}
+.year-shortcut:hover strong { text-decoration: underline; text-underline-offset: .1em; }
+.year-shortcut strong { display: block; font-size: 2.1rem; line-height: 2.6rem; letter-spacing: -.055em; }
+.year-shortcut .dated { font-size: 2.65rem; }
 .masthead-tools { gap: 1rem; }
 @media (48rem <= width < 60rem) {
   .masthead-tools { gap: .5rem; font-size: .875rem; }
-  .edition { margin-left: .25rem; padding-left: .75rem; }
-  .edition strong { font-size: 1.55rem; }
+  .year-shortcut { margin-left: .25rem; padding-left: .75rem; }
+  .year-shortcut strong { font-size: 1.55rem; }
 }
 .masthead-tools button, .filter-footer button {
   display: inline-flex;
@@ -218,10 +229,10 @@ main { container-type: inline-size; }
   .brand { padding: .75rem 1rem; gap: .45rem; }
   .brand h1 { font-size: clamp(2.1rem, 12vw, 3rem); }
   .brand img { width: 13vw; max-width: 3.5rem; }
-  .edition { margin-left: auto; padding-left: .8rem; flex-shrink: 0; white-space: nowrap; }
-  .edition span { font-size: .68rem; }
-  .edition strong { font-size: clamp(1.2rem,6vw,1.5rem); line-height: 1.9rem; }
-  .edition .dated { font-size: 1.9rem; }
+  .year-shortcut { margin-left: auto; padding-left: .8rem; flex-shrink: 0; white-space: nowrap; }
+  .year-shortcut span { font-size: .68rem; }
+  .year-shortcut strong { font-size: clamp(1.2rem,6vw,1.5rem); line-height: 1.9rem; }
+  .year-shortcut .dated { font-size: 1.9rem; }
   .masthead-tools { border-top: 1px solid; gap: .4rem; padding-inline: 1rem; }
   .masthead-tools button:first-child { margin-right: auto; }
   .directory-layout { padding-top: 0; }
