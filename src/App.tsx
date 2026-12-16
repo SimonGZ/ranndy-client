@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import InfiniteScroll from "react-infinite-scroll-component";
-import { ChevronDown, Moon, Shuffle, SlidersHorizontal, Sun } from "lucide-react";
+import { Moon, Shuffle, SlidersHorizontal, Sun } from "lucide-react";
 import { Name, NamePair } from "./types";
 import {
   DEFAULT_QUERY,
@@ -331,7 +331,7 @@ function App() {
               onClick={editBirthYear}
               aria-haspopup={canShowSidebar ? undefined : "dialog"}
             >
-              <span>Birth year <ChevronDown size={14} aria-hidden /></span>
+              <span>Birth year</span>
               <strong className={query.year ? "dated" : undefined}>{query.year || "Any"}</strong>
             </button>
           </div>

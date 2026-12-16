@@ -85,9 +85,7 @@
   line-height: 1;
 }
 .year-shortcut span {
-  display: flex;
-  align-items: center;
-  gap: .2rem;
+  display: block;
   font: bold .875rem monospace;
   text-transform: uppercase;
   letter-spacing: .1em;
