@@ -243,6 +243,24 @@ main { container-type: inline-size; }
   .segments span { padding-block: .65rem; }
 }
 /* Native <dialog> used as a bottom sheet (phones) or side panel (desktop). */
+html:has(dialog:modal) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+@media (width < 640px) {
+  .name-details .drawer-heading::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    translate: -50% 0;
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: .4;
+  }
+}
 dialog.sheet,
 dialog.panel {
   background: var(--color-surface);
@@ -255,6 +273,7 @@ dialog.panel {
 }
 dialog.sheet::backdrop,
 dialog.panel::backdrop {
+  touch-action: none;
   background: rgb(17 19 26 / 0.4);
 }
 dialog.sheet {

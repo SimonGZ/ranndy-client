@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, Lock, LockOpen, X } from "lucide-react";
+import { useSwipeToDismiss } from "../hooks/useSwipeToDismiss";
 import { NamePair } from "../types";
 import PopularityChart from "./PopularityChart";
 import SurnameBars from "./SurnameBars";
@@ -78,6 +79,7 @@ export default function NameDrawer({
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const open = !!namePair;
+  useSwipeToDismiss(ref, open);
 
   useEffect(() => {
     const d = ref.current;
