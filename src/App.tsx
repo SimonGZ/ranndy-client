@@ -84,17 +84,19 @@ function App() {
     setError(null);
 
     try {
-      const body = await getJson<{ names?: NamePair[] }>(namesUrl(API_URL, q), controller.signal);
+      const body = await getJson<{ names?: NamePair[]; noMatch?: NoMatch }>(
+        namesUrl(API_URL, q), controller.signal,
+      );
       if (controller.signal.aborted) return;
       const page = body.names ?? [];
-      // With no match, the API echoes the typed prefix back without an id.
+      // Older API versions echo unmatched prefixes without an id.
       const valid = page.filter((p) => p[0]?.id && p[1]?.id);
 
       if (initial) {
         setPairs(valid);
         setNoMatch(
           valid.length === 0
-            ? {
+            ? body.noMatch ?? {
                 first: page.length > 0 && page.every((p) => !p[0]?.id),
                 last: page.length > 0 && page.every((p) => !p[1]?.id),
               }
